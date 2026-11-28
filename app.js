@@ -15,15 +15,20 @@ function inline(s){
 }
 function formula(tex){tex=tex.replace(/\\operatorname\{/g, "\\mathrm{").replace(/\{\\rm\s+([^}]+)\}/g, "{\\mathrm{$1}}");try{return window.katex.renderToString(tex,{displayMode:true,throwOnError:false,strict:false});}catch{return esc(tex);}}
 function renderMarkdown(raw){
-  const lines=raw.replace(/\r/g,'').split('\n'); let html='',paragraph=[],details=false,list=false; const headings=[];
+  const lines=raw.replace(/\r/g,'').split('\n'); let html='',paragraph=[],details=false,list=false,part=0; const headings=[];
   const flush=()=>{if(paragraph.length){html+=`<p>${inline(paragraph.join(' '))}</p>`;paragraph=[];}};
   const endList=()=>{if(list){html+='</ul>';list=false;}};
   for(let i=0;i<lines.length;i++){
     const line=lines[i].trim();
     if(!line){flush();endList();continue;}
     const h=line.match(/^(#{2,4})\s+(.+)/);
-    if(h){flush();endList();if(details && h[1].length<=3){html+='</div></details>';details=false;} const title=cleanTitle(h[2]);const id=`part-${headings.length}`; headings.push({id,title});
-      if(h[1]==='###' && /(解説|解答|答え|ヒント)/.test(title)){html+=`<details id="${id}"><summary>${inline(title)}</summary><div class="details-content">`;details=true;}else{const level=h[1].length;html+=`<h${level} id="${id}">${inline(title)}</h${level}>`;}
+    if(h){flush();endList();if(details && h[1].length<=3){html+='</div></details>';details=false;}
+      const title=cleanTitle(h[2]);
+      // Exam-specific anchors leave the existing numbered bookmarks in place.
+      const examAnchor=h[2].match(/\s\{#(exam-(?:ja|formulas))\}$/)?.[1];
+      const id=examAnchor ?? `part-${part++}`;
+      headings.push({id,title});
+      if(h[1]==='###' && (examAnchor==='exam-formulas'||/(解説|解答|答え|ヒント)/.test(title))){html+=`<details id="${id}"><summary>${inline(title)}</summary><div class="details-content">`;details=true;}else{const level=h[1].length;html+=`<h${level} id="${id}">${inline(title)}</h${level}>`;}
       continue;
     }
     if(line.startsWith('$$')){flush();endList();let tex=line.slice(2);if(tex.endsWith('$$'))tex=tex.slice(0,-2);else{while(++i<lines.length&&!lines[i].includes('$$'))tex+='\n'+lines[i];if(i<lines.length)tex+='\n'+lines[i].split('$$')[0];}html+=`<div class="equation">${formula(tex)}</div>`;continue;}
