@@ -52,13 +52,48 @@ function renderSearch(){
  $('section-count').textContent=`${matches.length} 件`;results.innerHTML=matches.length?matches.map(x=>`<button class="search-result" data-course="${x.ci}" data-section="${x.si}"><span>${inline(x.course)} / ${inline(cleanTitle(x.title))}</span><small>${inline(x.snippet)}</small></button>`).join(''):'<p class="no-results">見つかりませんでした。別の言葉で検索してください。</p>';
  results.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.course=Number(b.dataset.course);selectSection(Number(b.dataset.section));}));
 }
+function appendAnkiDownload(tsv){
+ if(!tsv)return;
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='study-download';
+ button.textContent='Anki用カードをダウンロード';
+ button.addEventListener('click',()=>{
+  const url=URL.createObjectURL(new Blob([tsv],{type:'text/plain;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='quantum-3q-q01-q10-anki.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+ });
+ $('content').append(button);
+}
+function markScrollableEquations(){
+ $('content').querySelectorAll('.equation').forEach(el=>{
+  const scrollable=el.clientWidth>0 && el.scrollWidth>el.clientWidth;
+  el.toggleAttribute('tabindex',scrollable);
+  if(scrollable){
+   el.tabIndex=0;
+   el.setAttribute('role','region');
+   el.setAttribute('aria-label','数式。横にスクロールできます。');
+  }else{
+   el.removeAttribute('role');
+   el.removeAttribute('aria-label');
+  }
+ });
+}
+$('content').addEventListener('toggle',markScrollableEquations,true);
+window.addEventListener('resize',markScrollableEquations);
 function render(){
  const course=state.courses[state.course], section=current(); $('course').value=String(state.course); $('section-count').textContent=`${course.sections.length} ページ`;
  $('toc').innerHTML=course.sections.map((s,i)=>`<button class="toc-item ${i===state.section?'active':''}" ${i===state.section?'aria-current="page"':''} data-index="${i}">${inline(cleanTitle(s.title))}</button>`).join('');
  $('toc').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>selectSection(Number(b.dataset.index))));
  $('breadcrumb').textContent=course.title; $('chapter-title').textContent=cleanTitle(section.title);document.title=`${cleanTitle(section.title)} | 講義ノート`;
  const rendered=renderMarkdown(section.markdown); $('content').innerHTML=rendered.html;
- $('content').querySelectorAll('.equation').forEach(el=>{if(el.scrollWidth>el.clientWidth){el.tabIndex=0;el.setAttribute('role','region');el.setAttribute('aria-label','数式。横にスクロールできます。');}});
+ appendAnkiDownload(section.ankiTsv);
+ markScrollableEquations();
  $('in-page').innerHTML=rendered.headings.map(h=>`<a href="#${h.id}">${inline(h.title)}</a>`).join('');
  $('in-page').querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{const el=document.querySelector(a.getAttribute('href'));if(el?.tagName==='DETAILS')el.open=true;else if(el?.closest('details'))el.closest('details').open=true;}));
  $('previous').disabled=state.section===0; $('next').disabled=state.section===course.sections.length-1; $('previous').textContent=state.section>0?'← '+cleanTitle(course.sections[state.section-1].title):'← 前へ';$('next').textContent=state.section<course.sections.length-1?cleanTitle(course.sections[state.section+1].title)+' →':'次へ →';$('progress').textContent=`${state.section+1} / ${course.sections.length}`; $('outline').hidden=!rendered.headings.length; $('outline').open=false; updateBookmark();
