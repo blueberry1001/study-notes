@@ -25,10 +25,10 @@ function renderMarkdown(raw){
     if(h){flush();endList();if(details && h[1].length<=3){html+='</div></details>';details=false;}
       const title=cleanTitle(h[2]);
       // Exam-specific anchors leave the existing numbered bookmarks in place.
-      const examAnchor=h[2].match(/\s\{#(exam-(?:ja|formulas))\}$/)?.[1];
+      const examAnchor=h[2].match(/\s\{#(exam-(?:ja|formulas|textbook|answers|answer-(?:short|full)))\}$/)?.[1];
       const id=examAnchor ?? `part-${part++}`;
       headings.push({id,title});
-      if(h[1]==='###' && (examAnchor==='exam-formulas'||/(解説|解答|答え|ヒント)/.test(title))){html+=`<details id="${id}"><summary>${inline(title)}</summary><div class="details-content">`;details=true;}else{const level=h[1].length;html+=`<h${level} id="${id}">${inline(title)}</h${level}>`;}
+      if(h[1]==='###' && (examAnchor==='exam-formulas'||/(解説|解答|答え|回答例|ヒント)/.test(title))){html+=`<details id="${id}"><summary>${inline(title)}</summary><div class="details-content">`;details=true;}else{const level=h[1].length;html+=`<h${level} id="${id}">${inline(title)}</h${level}>`;}
       continue;
     }
     if(line.startsWith('$$')){flush();endList();let tex=line.slice(2);if(tex.endsWith('$$'))tex=tex.slice(0,-2);else{while(++i<lines.length&&!lines[i].includes('$$'))tex+='\n'+lines[i];if(i<lines.length)tex+='\n'+lines[i].split('$$')[0];}html+=`<div class="equation">${formula(tex)}</div>`;continue;}
